@@ -1026,7 +1026,14 @@ class MyHOMEGatewayHandler:
             for platform, entities in platforms.items():
                 if platform == BUTTON:
                     continue
-                for where in entities:
+                for device_key, device_data in entities.items():
+                    # Use the real WHERE, not the internal device key (e.g. "2-0014").
+                    where = None
+                    if isinstance(device_data, dict):
+                        entity = device_data.get(CONF_ENTITIES, {}).get(platform)
+                        where = getattr(entity, "_full_where", None) or getattr(entity, "_where", None)
+                    if not where:
+                        where = device_key.split("-", 1)[1] if "-" in str(device_key) else device_key
                     try:
                         if platform == CLIMATE:
                             await self.send_status_request(OWNHeatingCommand.status(where))
